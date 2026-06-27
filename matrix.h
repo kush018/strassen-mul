@@ -24,7 +24,7 @@ struct matrix zeropad(struct matrix A, int zpup, int zpdown, int zpleft, int zpr
 
 mtype mget(struct matrix A, int row, int col);
 
-mtype mset(struct matrix A, int row, int col, mtype x);
+void mset(struct matrix A, int row, int col, mtype x);
 
 int getnrows(struct matrix A);
 
