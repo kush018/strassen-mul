@@ -102,7 +102,7 @@ divideandconquer(struct matrix A, struct matrix B, struct matrix C) {
     int br = getnrows(B);
     int bc = getncols(B);
 
-#define MINSIZE 1
+#define MINSIZE 32
     if (ar <= MINSIZE || ac <= MINSIZE || br <= MINSIZE || bc <= MINSIZE) {
         // base case of recursion
         matrixmul(A, B, C);
@@ -162,20 +162,48 @@ divideandconquer(struct matrix A, struct matrix B, struct matrix C) {
     matrixfree(tC22);
 }
 
+void 
+strassenmul_padded(struct matrix A, struct matrix B, struct matrix C) {
+        if (!(getncols(A) == getnrows(B) && getnrows(C) == getnrows(A) && getncols(C) == getncols(B))) {
+        error_at_line(0, 0, __FILE__, __LINE__, "Matrix dimensions do not match");
+        abort();
+    }
+
+    int maxdim = 0;    
+    if (getnrows(A) > maxdim)
+        maxdim = getnrows(A);
+    if (getncols(A) > maxdim)
+        maxdim = getncols(A);
+    if (getncols(B) > maxdim)
+        maxdim = getncols(B);
+
+    int newdim = 1;
+    while (maxdim) {
+        maxdim >>= 1;
+        newdim <<= 1;
+    }
+
+    struct matrix Apad = zeropad(A, 0, newdim - getnrows(A), 0, newdim - getncols(A));
+    struct matrix Bpad = zeropad(B, 0, newdim - getnrows(B), 0, newdim - getncols(B));
+    struct matrix Cpad = zeropad(C, 0, newdim - getnrows(C), 0, newdim - getncols(C));
+
+    strassenmul(Apad, Bpad, Cpad);
+
+}
+
 void
 strassenmul(struct matrix A, struct matrix B, struct matrix C) {
         if (!(getncols(A) == getnrows(B) && getnrows(C) == getnrows(A) && getncols(C) == getncols(B))) {
         error_at_line(0, 0, __FILE__, __LINE__, "Matrix dimensions do not match");
         abort();
     }
-    // assert that everything is an even number
 
     int ar = getnrows(A);
     int ac = getncols(A);
     int br = getnrows(B);
     int bc = getncols(B);
 
-#define MINSIZE 32
+#define MINSIZE 16
     if (ar <= MINSIZE || ac <= MINSIZE || br <= MINSIZE || bc <= MINSIZE) {
         // base case of recursion
         matrixmul(A, B, C);

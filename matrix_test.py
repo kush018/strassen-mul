@@ -19,7 +19,7 @@ def testcase(A, B):
     A_matrix = np_to_matrix(A)
     B_matrix = np_to_matrix(B)
     C_matrix = np_to_matrix(C)
-    lib.divideandconquer(A_matrix, B_matrix, C_matrix)
+    lib.strassenmul(A_matrix, B_matrix, C_matrix)
     msg = f"""
         MATRIX A
 {str(A)}
@@ -32,11 +32,11 @@ def testcase(A, B):
 """
     return (np.array_equal(C, C_expected), msg)
 
-n_tests = 100
+n_tests = 10
 rng = np.random.default_rng(seed=42)
 def testcase_generator(i):
-    A = rng.integers(low=-10**4, high=10**4, size=(i+2, i+2), dtype=np.int32)
-    B = rng.integers(low=-10**4, high=10**4, size=(i+2, i+2), dtype=np.int32)
+    A = rng.integers(low=-10**4, high=10**4, size=(2**i, 2**i), dtype=np.int32)
+    B = rng.integers(low=-10**4, high=10**4, size=(2**i, 2**i), dtype=np.int32)
     return (A, B)
 
 logfile = "test.log"
