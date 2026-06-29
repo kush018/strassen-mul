@@ -5,8 +5,9 @@
 #include "matrix.h"
 
 void matrixadd(struct matrix A, struct matrix B, struct matrix C);
+void matrixsub(struct matrix A, struct matrix B, struct matrix C);
 void matrixmul(struct matrix A, struct matrix B, struct matrix C);
-void matrixscale(struct matrix A, mtype x);
+void matrixscale(struct matrix A, struct matrix B, mtype x);
 
 void divideandconquer(struct matrix A, struct matrix B, struct matrix C);
 
