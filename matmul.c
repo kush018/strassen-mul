@@ -92,15 +92,17 @@ matrixfree(struct matrix A) {
 
 void
 divideandconquer(struct matrix A, struct matrix B, struct matrix C) {
-    if (!(getncols(A) == getnrows(B) && getnrows(C) == getnrows(A) && getncols(C) == getncols(B))) {
-        error_at_line(0, 0, __FILE__, __LINE__, "Matrix dimensions do not match");
-        abort();
-    }
-
     int ar = getnrows(A);
     int ac = getncols(A);
     int br = getnrows(B);
     int bc = getncols(B);
+    int cr = getnrows(C);
+    int cc = getncols(C);
+
+    if (!(ac == br && cr == ar && cc == bc)) {
+        error_at_line(0, 0, __FILE__, __LINE__, "Matrix dimensions do not match");
+        abort();
+    }
 
 #define MINSIZE 32
     if (ar <= MINSIZE || ac <= MINSIZE || br <= MINSIZE || bc <= MINSIZE) {
@@ -125,9 +127,6 @@ divideandconquer(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix B12 = splitcols(B1, bc/2, 1, bc-1);
     struct matrix B21 = splitcols(B2, 0, 1, bc/2-1);
     struct matrix B22 = splitcols(B2, bc/2, 1, bc-1);
-
-    int cr = getnrows(C);
-    int cc = getncols(C);
 
     struct matrix C1 = splitrows(C, 0, 1, cr/2-1);
     struct matrix C2 = splitrows(C, cr/2, 1, cr-1);
@@ -193,115 +192,124 @@ strassenmul_padded(struct matrix A, struct matrix B, struct matrix C) {
 
 void
 strassenmul(struct matrix A, struct matrix B, struct matrix C) {
-        if (!(getncols(A) == getnrows(B) && getnrows(C) == getnrows(A) && getncols(C) == getncols(B))) {
-        error_at_line(0, 0, __FILE__, __LINE__, "Matrix dimensions do not match");
-        abort();
-    }
 
     int ar = getnrows(A);
     int ac = getncols(A);
     int br = getnrows(B);
     int bc = getncols(B);
+    int cr = getnrows(C);
+    int cc = getncols(C);
+
+    if (!(ar == ac && ac == br && br == bc && bc == cr && cr == cc)) {
+        error_at_line(0, 0, __FILE__, __LINE__, "A, B and C must all be square matrices with equal dimension");
+        abort();
+    }
+
+    int dim = ar;
+
+    if (dim % 2 != 0) {
+        error_at_line(0, 0, __FILE__, __LINE__, "A, B and C must all have an even numbered dimension");
+        abort();
+    }
+
+    int subdim = dim / 2;
 
 #define MINSIZE 16
-    if (ar <= MINSIZE || ac <= MINSIZE || br <= MINSIZE || bc <= MINSIZE) {
+    if (dim <= MINSIZE) {
         // base case of recursion
         matrixmul(A, B, C);
         return;
     }
 #undef MINSIZE
 
-    struct matrix A1 = splitrows(A, 0, 1, ar/2-1);
-    struct matrix A2 = splitrows(A, ar/2, 1, ar-1);
+    struct matrix A1 = splitrows(A, 0, 1, dim/2-1);
+    struct matrix A2 = splitrows(A, dim/2, 1, dim-1);
 
-    struct matrix A11 = splitcols(A1, 0, 1, ac/2-1);
-    struct matrix A12 = splitcols(A1, ac/2, 1, ac-1);
-    struct matrix A21 = splitcols(A2, 0, 1, ac/2-1);
-    struct matrix A22 = splitcols(A2, ac/2, 1, ac-1);
+    struct matrix A11 = splitcols(A1, 0, 1, dim/2-1);
+    struct matrix A12 = splitcols(A1, dim/2, 1, dim-1);
+    struct matrix A21 = splitcols(A2, 0, 1, dim/2-1);
+    struct matrix A22 = splitcols(A2, dim/2, 1, dim-1);
 
-    struct matrix B1 = splitrows(B, 0, 1, br/2-1);
-    struct matrix B2 = splitrows(B, br/2, 1, br-1);
+    struct matrix B1 = splitrows(B, 0, 1, dim/2-1);
+    struct matrix B2 = splitrows(B, dim/2, 1, dim-1);
 
-    struct matrix B11 = splitcols(B1, 0, 1, bc/2-1);
-    struct matrix B12 = splitcols(B1, bc/2, 1, bc-1);
-    struct matrix B21 = splitcols(B2, 0, 1, bc/2-1);
-    struct matrix B22 = splitcols(B2, bc/2, 1, bc-1);
+    struct matrix B11 = splitcols(B1, 0, 1, dim/2-1);
+    struct matrix B12 = splitcols(B1, dim/2, 1, dim-1);
+    struct matrix B21 = splitcols(B2, 0, 1, dim/2-1);
+    struct matrix B22 = splitcols(B2, dim/2, 1, dim-1);
 
-    int cr = getnrows(C);
-    int cc = getncols(C);
+    struct matrix C1 = splitrows(C, 0, 1, dim/2-1);
+    struct matrix C2 = splitrows(C, dim/2, 1, dim-1);
 
-    struct matrix C1 = splitrows(C, 0, 1, cr/2-1);
-    struct matrix C2 = splitrows(C, cr/2, 1, cr-1);
-
-    struct matrix C11 = splitcols(C1, 0, 1, cc/2-1);
-    struct matrix C12 = splitcols(C1, cc/2, 1, cc-1);
-    struct matrix C21 = splitcols(C2, 0, 1, cc/2-1);
-    struct matrix C22 = splitcols(C2, cc/2, 1, cc-1);
+    struct matrix C11 = splitcols(C1, 0, 1, dim/2-1);
+    struct matrix C12 = splitcols(C1, dim/2, 1, dim-1);
+    struct matrix C21 = splitcols(C2, 0, 1, dim/2-1);
+    struct matrix C22 = splitcols(C2, dim/2, 1, dim-1);
 
     // S1 = B12 - B22
-    struct matrix S1 = matrixalloc(getnrows(B12), getncols(B12));
+    struct matrix S1 = matrixalloc(subdim, subdim);
     matrixsub(B12, B22, S1);
     // P1 = A11 * S1
-    struct matrix P1 = matrixalloc(getnrows(A11), getncols(A11));
+    struct matrix P1 = matrixalloc(subdim, subdim);
     strassenmul(A11, S1, P1);
     matrixfree(S1);
 
     // S2 = A11 + A12
-    struct matrix S2 = matrixalloc(getnrows(A11), getncols(A11));
+    struct matrix S2 = matrixalloc(subdim, subdim);
     matrixadd(A11, A12, S2);
     // P2 = S2 * B22
-    struct matrix P2 = matrixalloc(getnrows(S2), getncols(S2));
+    struct matrix P2 = matrixalloc(subdim, subdim);
     strassenmul(S2, B22, P2);
     matrixfree(S2);
 
     // S3 = A21 + A22
-    struct matrix S3 = matrixalloc(getnrows(A21), getncols(A21));
+    struct matrix S3 = matrixalloc(subdim, subdim);
     matrixadd(A21, A22, S3);
     // P3 = S3 * B11
-    struct matrix P3 = matrixalloc(getnrows(S3), getncols(S3));
+    struct matrix P3 = matrixalloc(subdim, subdim);
     strassenmul(S3, B11, P3);
     matrixfree(S3);
 
     // S4 = B21 - B11
-    struct matrix S4 = matrixalloc(getnrows(B21), getncols(B21));
+    struct matrix S4 = matrixalloc(subdim, subdim);
     matrixsub(B21, B11, S4);
     // P4 = A22 * S4
-    struct matrix P4 = matrixalloc(getnrows(A22), getncols(A22));
+    struct matrix P4 = matrixalloc(subdim, subdim);
     strassenmul(A22, S4, P4);
     matrixfree(S4);
 
     // S5 = A11 + A22
-    struct matrix S5 = matrixalloc(getnrows(A11), getncols(A11));
+    struct matrix S5 = matrixalloc(subdim, subdim);
     matrixadd(A11, A22, S5);
     // S6 = B11 + B22
-    struct matrix S6 = matrixalloc(getnrows(B11), getncols(B11));
+    struct matrix S6 = matrixalloc(subdim, subdim);
     matrixadd(B11, B22, S6);
     // P5 = S5 * S6
-    struct matrix P5 = matrixalloc(getnrows(S5), getncols(S5));
+    struct matrix P5 = matrixalloc(subdim, subdim);
     strassenmul(S5, S6, P5);
     matrixfree(S5);
     matrixfree(S6);
 
     // S7 = A12 - A22
-    struct matrix S7 = matrixalloc(getnrows(A12), getncols(A12));
+    struct matrix S7 = matrixalloc(subdim, subdim);
     matrixsub(A12, A22, S7);
     // S8 = B21 + B22
-    struct matrix S8 = matrixalloc(getnrows(B21), getncols(B21));
+    struct matrix S8 = matrixalloc(subdim, subdim);
     matrixadd(B21, B22, S8);
     // P6 = S7 * S8
-    struct matrix P6 = matrixalloc(getnrows(S7), getncols(S7));
+    struct matrix P6 = matrixalloc(subdim, subdim);
     strassenmul(S7, S8, P6);
     matrixfree(S7);
     matrixfree(S8);
 
     // S9 = A11 - A21
-    struct matrix S9 = matrixalloc(getnrows(A11), getncols(A11));
+    struct matrix S9 = matrixalloc(subdim, subdim);
     matrixsub(A11, A21, S9);
     // S10 = B11 + B12
-    struct matrix S10 = matrixalloc(getnrows(B11), getncols(B11));
+    struct matrix S10 = matrixalloc(subdim, subdim);
     matrixadd(B11, B12, S10);
     // P7 = S9 * S10
-    struct matrix P7 = matrixalloc(getnrows(S9), getncols(S9));
+    struct matrix P7 = matrixalloc(subdim, subdim);
     strassenmul(S9, S10, P7);
     matrixfree(S9);
     matrixfree(S10);

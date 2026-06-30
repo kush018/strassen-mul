@@ -1,0 +1,4 @@
+*.log
+*.so
+.gdb_history
+core
