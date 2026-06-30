@@ -246,11 +246,18 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix C21 = splitcols(C2, 0, 1, dim/2-1);
     struct matrix C22 = splitcols(C2, dim/2, 1, dim-1);
 
+    int unit_size = subdim * subdim;
+    mtype *buffers = malloc(9 * unit_size * sizeof(mtype));
+    if (buffers == NULL) {
+        error_at_line(0, 0, __FILE__, __LINE__, "Call to malloc() failed");
+        abort();
+    }
+
     // S1 = B12 - B22
-    struct matrix S1 = matrixalloc(subdim, subdim);
+    struct matrix S1 = newmatrix(buffers, unit_size, subdim, subdim);
     matrixsub(B12, B22, S1);
     // P1 = A11 * S1
-    struct matrix P1 = matrixalloc(subdim, subdim);
+    struct matrix P1 = newmatrix(buffers + unit_size, unit_size, subdim, subdim);
     strassenmul(A11, S1, P1);
     // HINT: FREE(S1)
 
@@ -258,7 +265,7 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S2 = S1;
     matrixadd(A11, A12, S2);
     // P2 = S2 * B22
-    struct matrix P2 = matrixalloc(subdim, subdim);
+    struct matrix P2 = newmatrix(buffers + 2*unit_size, unit_size, subdim, subdim);
     strassenmul(S2, B22, P2);
     // HINT: FREE(S2)
 
@@ -266,7 +273,7 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S3 = S2;
     matrixadd(A21, A22, S3);
     // P3 = S3 * B11
-    struct matrix P3 = matrixalloc(subdim, subdim);
+    struct matrix P3 = newmatrix(buffers + 3*unit_size, unit_size, subdim, subdim);
     strassenmul(S3, B11, P3);
     // HINT: FREE(S3)
 
@@ -274,7 +281,7 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S4 = S3;
     matrixsub(B21, B11, S4);
     // P4 = A22 * S4
-    struct matrix P4 = matrixalloc(subdim, subdim);
+    struct matrix P4 = newmatrix(buffers + 4*unit_size, unit_size, subdim, subdim);
     strassenmul(A22, S4, P4);
     // HINT: FREE(S4)
 
@@ -282,10 +289,10 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S5 = S4;
     matrixadd(A11, A22, S5);
     // S6 = B11 + B22
-    struct matrix S6 = matrixalloc(subdim, subdim);
+    struct matrix S6 = newmatrix(buffers + 5*unit_size, unit_size, subdim, subdim);
     matrixadd(B11, B22, S6);
     // P5 = S5 * S6
-    struct matrix P5 = matrixalloc(subdim, subdim);
+    struct matrix P5 = newmatrix(buffers + 6*unit_size, unit_size, subdim, subdim);
     strassenmul(S5, S6, P5);
     // HINT: FREE(S5)
     // HINT: FREE(S6)
@@ -297,7 +304,7 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S8 = S6;
     matrixadd(B21, B22, S8);
     // P6 = S7 * S8
-    struct matrix P6 = matrixalloc(subdim, subdim);
+    struct matrix P6 = newmatrix(buffers + 7*unit_size, unit_size, subdim, subdim);
     strassenmul(S7, S8, P6);
     // HINT: FREE(S7)
     // HINT: FREE(S8)
@@ -309,33 +316,35 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     struct matrix S10 = S8;
     matrixadd(B11, B12, S10);
     // P7 = S9 * S10
-    struct matrix P7 = matrixalloc(subdim, subdim);
+    struct matrix P7 = newmatrix(buffers + 8*unit_size, unit_size, subdim, subdim);
     strassenmul(S9, S10, P7);
-    matrixfree(S9);
-    matrixfree(S10);
+    // HINT: FREE(S9)
+    // HINT: FREE(S10)
     
     // C11 = P5 + P4 - P2 + P6
     matrixadd(P5, P4, C11);
     matrixadd(C11, P6, C11);
     matrixsub(C11, P2, C11);
-    matrixfree(P6);
+    // HINT: FREE(P6)
 
     // C12 = P1 + P2
     matrixadd(P1, P2, C12);
-    matrixfree(P2);
+    // HINT: FREE(P2)
 
     // C21 = P3 + P4
     matrixadd(P3, P4, C21);
-    matrixfree(P4);
+    // HINT: FREE(P4)
 
     // C22 = P5 + P1 - P3 - P7
     matrixadd(P5, P1, C22);
     matrixsub(C22, P3, C22);
     matrixsub(C22, P7, C22);
-    matrixfree(P5);
-    matrixfree(P1);
-    matrixfree(P3);
-    matrixfree(P7);
+    // HINT: FREE(P5)
+    // HINT: FREE(P1)
+    // HINT: FREE(P3)
+    // HINT: FREE(P7)
+
+    free(buffers);
 }
 
 
