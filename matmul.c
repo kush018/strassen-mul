@@ -207,13 +207,6 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
 
     int dim = ar;
 
-    if (dim % 2 != 0) {
-        error_at_line(0, 0, __FILE__, __LINE__, "A, B and C must all have an even numbered dimension");
-        abort();
-    }
-
-    int subdim = dim / 2;
-
 #define MINSIZE 16
     if (dim <= MINSIZE) {
         // base case of recursion
@@ -221,6 +214,13 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
         return;
     }
 #undef MINSIZE
+
+    if (dim % 2 != 0) {
+        error_at_line(0, 0, __FILE__, __LINE__, "A, B and C must all have an even numbered dimension");
+        abort();
+    }
+
+    int subdim = dim / 2;
 
     struct matrix A1 = splitrows(A, 0, 1, dim/2-1);
     struct matrix A2 = splitrows(A, dim/2, 1, dim-1);
@@ -252,34 +252,34 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     // P1 = A11 * S1
     struct matrix P1 = matrixalloc(subdim, subdim);
     strassenmul(A11, S1, P1);
-    matrixfree(S1);
+    // HINT: FREE(S1)
 
     // S2 = A11 + A12
-    struct matrix S2 = matrixalloc(subdim, subdim);
+    struct matrix S2 = S1;
     matrixadd(A11, A12, S2);
     // P2 = S2 * B22
     struct matrix P2 = matrixalloc(subdim, subdim);
     strassenmul(S2, B22, P2);
-    matrixfree(S2);
+    // HINT: FREE(S2)
 
     // S3 = A21 + A22
-    struct matrix S3 = matrixalloc(subdim, subdim);
+    struct matrix S3 = S2;
     matrixadd(A21, A22, S3);
     // P3 = S3 * B11
     struct matrix P3 = matrixalloc(subdim, subdim);
     strassenmul(S3, B11, P3);
-    matrixfree(S3);
+    // HINT: FREE(S3)
 
     // S4 = B21 - B11
-    struct matrix S4 = matrixalloc(subdim, subdim);
+    struct matrix S4 = S3;
     matrixsub(B21, B11, S4);
     // P4 = A22 * S4
     struct matrix P4 = matrixalloc(subdim, subdim);
     strassenmul(A22, S4, P4);
-    matrixfree(S4);
+    // HINT: FREE(S4)
 
     // S5 = A11 + A22
-    struct matrix S5 = matrixalloc(subdim, subdim);
+    struct matrix S5 = S4;
     matrixadd(A11, A22, S5);
     // S6 = B11 + B22
     struct matrix S6 = matrixalloc(subdim, subdim);
@@ -287,26 +287,26 @@ strassenmul(struct matrix A, struct matrix B, struct matrix C) {
     // P5 = S5 * S6
     struct matrix P5 = matrixalloc(subdim, subdim);
     strassenmul(S5, S6, P5);
-    matrixfree(S5);
-    matrixfree(S6);
+    // HINT: FREE(S5)
+    // HINT: FREE(S6)
 
     // S7 = A12 - A22
-    struct matrix S7 = matrixalloc(subdim, subdim);
+    struct matrix S7 = S5;
     matrixsub(A12, A22, S7);
     // S8 = B21 + B22
-    struct matrix S8 = matrixalloc(subdim, subdim);
+    struct matrix S8 = S6;
     matrixadd(B21, B22, S8);
     // P6 = S7 * S8
     struct matrix P6 = matrixalloc(subdim, subdim);
     strassenmul(S7, S8, P6);
-    matrixfree(S7);
-    matrixfree(S8);
+    // HINT: FREE(S7)
+    // HINT: FREE(S8)
 
     // S9 = A11 - A21
-    struct matrix S9 = matrixalloc(subdim, subdim);
+    struct matrix S9 = S7;
     matrixsub(A11, A21, S9);
     // S10 = B11 + B12
-    struct matrix S10 = matrixalloc(subdim, subdim);
+    struct matrix S10 = S8;
     matrixadd(B11, B12, S10);
     // P7 = S9 * S10
     struct matrix P7 = matrixalloc(subdim, subdim);
