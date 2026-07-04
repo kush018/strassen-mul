@@ -1,6 +1,8 @@
 #include "matrix.h"
 #include "matmul.h"
+#include "profiler.h"
 
+#include <time.h>
 #include <sys/param.h>
 #include <stdlib.h>
 #include <error.h>
@@ -64,6 +66,7 @@ matrix_copy(matrix D, matrix S) {
 
 void 
 matrix_mul(matrix D, matrix S0, matrix S1) {
+    PROFILE_START_TIMER();
 #ifdef DEBUG
     if (!(matrix_rows(D) == matrix_rows(S0) && matrix_cols(D) == matrix_cols(S1) &&
         matrix_cols(S0) == matrix_rows(S1) )) {
@@ -83,6 +86,7 @@ matrix_mul(matrix D, matrix S0, matrix S1) {
             matrix_set(D, i, j, sum);
         }
     }
+    PROFILE_END_TIMER();
 }
 
 
@@ -95,6 +99,7 @@ static void _matrix_strassen(matrix D, matrix S0, matrix S1, mtype *mem);
 
 void 
 matrix_strassen(matrix D, matrix S0, matrix S1) {
+    PROFILE_START_TIMER();
 #ifdef DEBUG
     if (!(matrix_rows(D) == matrix_rows(S0) && matrix_cols(D) == matrix_cols(S1) &&
         matrix_cols(S0) == matrix_rows(S1) )) {
@@ -128,6 +133,7 @@ matrix_strassen(matrix D, matrix S0, matrix S1) {
     } else {
         matrix_mul(D, S0, S1);
     }
+    PROFILE_END_TIMER();
 }
 
 static void
