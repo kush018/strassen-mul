@@ -12,6 +12,10 @@ matrix_slice(matrix A, int r0, int r1, int c0, int c1) {
 		error_at_line(0, 0, __FILE__, __LINE__, "%s: r0 and c0 must both be within matrix bounds, pointing to a real element in the array, not a zero padded one", __FUNCTION__);
 		abort();
 	}
+	if (r1 <= r0 || c1 <= c0) {
+		error_at_line(0, 0, __FILE__, __LINE__, "%s: r1 > r0 and c1 > c0 must be true", __FUNCTION__);
+		abort();
+	}
 #endif
 	matrix Q = A;
 	Q.start += c0 + r0 * Q.rstride;
@@ -19,12 +23,6 @@ matrix_slice(matrix A, int r0, int r1, int c0, int c1) {
 	Q.zpright = MAX(c1 - Q.ncols, 0);
 	Q.nrows = r1 - r0 - Q.zpdown;
 	Q.ncols = c1 - c0 - Q.zpright;
-#ifdef DEBUG
-	if (Q.nrows <= 0 || Q.ncols <= 0) {
-		error_at_line(0, 0, __FILE__, __LINE__, "%s: r1 > r0 and c1 > c0 must be true", __FUNCTION__);
-		abort();
-	}
-#endif
 	return Q;
 }
 
@@ -50,12 +48,6 @@ matrix_set(matrix A, int row, int col, mtype x) {
 	}
 #endif
 	if (A.nrows <= row || A.ncols <= col) {
-#ifdef DEBUG
-		if (x == 0) {
-			error_at_line(0, 0, __FILE__, __LINE__, "%s: Tried to set a nonzero value to a zero padded region", __FUNCTION__);
-			abort();
-		}
-#endif
 		return;
 	}
 	A.arr[A.start + row * A.rstride + col] = x;

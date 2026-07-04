@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
 import numpy as np
+import time
+import sys
 
 from _matrix_cffi import ffi, lib
 
@@ -10,7 +12,7 @@ def np_to_matrix(np_arr):
     if not np_arr.flags["C_CONTIGUOUS"]:
         raise ValueError("Array is not contiguous")
     np_arr_ptr = ffi.cast("mtype *", ffi.from_buffer(np_arr))
-    matrix_struct = lib.newmatrix(np_arr_ptr, np_arr.size, np_arr.shape[0], np_arr.shape[1])
+    matrix_struct = lib.matrix_new(np_arr_ptr, np_arr.shape[0], np_arr.shape[1])
     return matrix_struct
 
 def testcase(A, B):
@@ -19,7 +21,10 @@ def testcase(A, B):
     A_matrix = np_to_matrix(A)
     B_matrix = np_to_matrix(B)
     C_matrix = np_to_matrix(C)
-    lib.strassenmul(A_matrix, B_matrix, C_matrix)
+    
+    start = time.thread_time_ns()
+    lib.matrix_strassen(C_matrix, A_matrix, B_matrix)
+    end = time.thread_time_ns()
     msg = f"""
         MATRIX A
 {str(A)}
@@ -29,14 +34,19 @@ def testcase(A, B):
 {str(C_expected)}
     RETURNED VALUE OF A * B
 {str(C)}
+SIZE: {C_expected.shape}
+TIME TAKEN: {(end-start)/1000/1000}ms
 """
     return (np.array_equal(C, C_expected), msg)
 
-n_tests = 10
+n_tests = 50
 rng = np.random.default_rng(seed=42)
 def testcase_generator(i):
-    A = rng.integers(low=-10**4, high=10**4, size=(2**i, 2**i), dtype=np.int32)
-    B = rng.integers(low=-10**4, high=10**4, size=(2**i, 2**i), dtype=np.int32)
+    p = i+77
+    q = i+99
+    r = i+32
+    A = rng.integers(low=-10**4, high=10**4, size=(p, q), dtype=np.int32)
+    B = rng.integers(low=-10**4, high=10**4, size=(q, r), dtype=np.int32)
     return (A, B)
 
 logfile = "test.log"
@@ -67,7 +77,7 @@ for i in range(n_tests):
     toprint += msg
     toprint += "\n"
     if passed and print_passed_tests or not passed and print_failed_tests:
-        print(toprint)
+        print(toprint, file=sys.stderr)
     if passed and log_passed_tests or not passed:
         if file is not None:
             file.write(toprint)
@@ -82,11 +92,11 @@ Total: {n_passed + n_failed}/{n_tests}
 =========================================
 '''
 
-print(test_summary)
+print(test_summary, file=sys.stderr)
 
 if file is not None:
     file.write(test_summary)
     file.close()
 
-print("Testing complete\n")
+print("Testing complete\n", file=sys.stderr)
 

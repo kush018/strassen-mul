@@ -1,4 +1,3 @@
-
 #include "matrix.h"
 #include "matmul.h"
 
@@ -86,9 +85,13 @@ matrix_mul(matrix D, matrix S0, matrix S1) {
     }
 }
 
-static void _matrix_strassen(matrix D, matrix S0, matrix S1, mtype *mem);
 
 #define STRASSEN_MINSIZE 32
+
+#ifdef DEBUG
+static mtype *matrix_strassen_memend;
+#endif
+static void _matrix_strassen(matrix D, matrix S0, matrix S1, mtype *mem);
 
 void 
 matrix_strassen(matrix D, matrix S0, matrix S1) {
@@ -108,15 +111,18 @@ matrix_strassen(matrix D, matrix S0, matrix S1) {
         p = (p+1)/2;
         q = (q+1)/2;
         r = (r+1)/2;
-        mem_need += 4 * (p*q + q*r + p*r);
+        mem_need += (p*q + q*r + p*r);
     }
 
     if (mem_need > 0) {
-        mtype *mem = malloc(mem_need);
+        mtype *mem = malloc(sizeof(mtype) * mem_need);
         if (mem == NULL) {
             error_at_line(0, errno, __FILE__, __LINE__, "%s: malloc: Memory allocation failed", __FUNCTION__);
             abort();
         }
+#ifdef DEBUG
+        matrix_strassen_memend = mem + mem_need;
+#endif
         _matrix_strassen(D, S0, S1, mem);
         free(mem);
     } else {
@@ -137,7 +143,7 @@ _matrix_strassen(matrix C, matrix A, matrix B, mtype *mem) {
     int q = matrix_cols(A);
     int r = matrix_cols(B);
 
-    if (MIN(MIN(p, q), r) < STRASSEN_MINSIZE) {
+    if (MIN(MIN(p, q), r) <= STRASSEN_MINSIZE) {
         matrix_mul(C, A, B);
         return;
     }
@@ -167,18 +173,26 @@ _matrix_strassen(matrix C, matrix A, matrix B, mtype *mem) {
     mem += qpad/2 * rpad/2;
     matrix C00 = matrix_new(mem, ppad/2, rpad/2);
     mem += ppad/2 * rpad/2;
+#ifdef DEBUG
+    if (mem > matrix_strassen_memend) {
+        error_at_line(0, 0, __FILE__, __LINE__, "%s: Ran out of memory", __FUNCTION__);
+        abort();
+    }
+#endif
 
     // P1 = A11 * (B12 - B22)
     // C22 = C12 = P1
     matrix_sub(B00, B12, B22);
-    _matrix_strassen(C12, A11, B00, mem);
-    matrix_copy(C22, C12);
+    _matrix_strassen(C00, A11, B00, mem);
+    matrix_copy(C12, C00);
+    matrix_copy(C22, C00);
 
     // P4 = A22 * (B21 - B11)
     // C11 = C21 = P4
     matrix_sub(B00, B21, B11);
-    _matrix_strassen(C21, A22, B00, mem);
-    matrix_copy(C11, C21);
+    _matrix_strassen(C00, A22, B00, mem);
+    matrix_copy(C11, C00);
+    matrix_copy(C21, C00);
 
     // P5 = (A11 + A22) * (B11 + B22)
     // C11 += P5; C22 += P5
