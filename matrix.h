@@ -4,32 +4,23 @@
 
 typedef int mtype;
 
-struct matrix {
+typedef struct {
 	mtype *arr;
-	int size;
-	int istart;
+	int start;
 	int nrows, ncols;
-	int rrun, crun;
-	int zpup;
-	int zpdown;
-	int zpleft;
-	int zpright;
-};
+	int rstride;
+	int zpdown, zpright;
+} matrix;
 
-struct matrix splitrows(struct matrix A, int rstart, int rstep, int rend);
+// indices are exlusive.
+matrix matrix_slice(matrix A, int r0, int r1, int c0, int c1);
 
-struct matrix splitcols(struct matrix A, int cstart, int cstep, int cend);
+mtype matrix_get(matrix A, int row, int col);
+void matrix_set(matrix A, int row, int col, mtype x);
 
-struct matrix zeropad(struct matrix A, int zpup, int zpdown, int zpleft, int zpright);
+int matrix_rows(matrix A);
+int matrix_cols(matrix A);
 
-mtype mget(struct matrix A, int row, int col);
-
-void mset(struct matrix A, int row, int col, mtype x);
-
-int getnrows(struct matrix A);
-
-int getncols(struct matrix A);
-
-struct matrix newmatrix(mtype *arr, int size, int nrows, int ncols);
+matrix matrix_new(mtype *arr, int rows, int cols);
 
 #endif

@@ -6,40 +6,32 @@ ffi = FFI()
 
 ffi.cdef(
 	"""
-	typedef int mtype;
+typedef int mtype;
 
-	struct matrix {
-		mtype *arr;
-		int size;
-		int istart;
-		int nrows, ncols;
-		int rrun, crun;
-		int zpup;
-		int zpdown;
-		int zpleft;
-		int zpright;
-	};
+typedef struct {
+	mtype *arr;
+	int start;
+	int nrows, ncols;
+	int rstride;
+	int zpdown, zpright;
+} matrix;
 
-	struct matrix splitrows(struct matrix A, int rstart, int rstep, int rend);
-	struct matrix splitcols(struct matrix A, int cstart, int cstep, int cend);
-	struct matrix zeropad(struct matrix A, int zpup, int zpdown, int zpleft, int zpright);
-	mtype mget(struct matrix A, int row, int col);
-	void mset(struct matrix A, int row, int col, mtype x);
-	int getnrows(struct matrix A);
-	int getncols(struct matrix A);
-	struct matrix newmatrix(mtype *arr, int size, int nrows, int ncols);
+matrix matrix_slice(matrix A, int r0, int r1, int c0, int c1);
 
-	void matrixadd(struct matrix A, struct matrix B, struct matrix C);
-	void matrixsub(struct matrix A, struct matrix B, struct matrix C);
-	void matrixmul(struct matrix A, struct matrix B, struct matrix C);
-	void matrixscale(struct matrix A, struct matrix B, mtype x);
+mtype matrix_get(matrix A, int row, int col);
+void matrix_set(matrix A, int row, int col, mtype x);
 
-	void divideandconquer(struct matrix A, struct matrix B, struct matrix C);
-	void strassenmul(struct matrix A, struct matrix B, struct matrix C);
-	void strassenmul_padded(struct matrix A, struct matrix B, struct matrix C);
+int matrix_rows(matrix A);
+int matrix_cols(matrix A);
 
-	struct matrix matrixalloc(int nrows, int ncols);
-	void matrixfree(struct matrix A);
+matrix matrix_new(mtype *arr, int rows, int cols);
+
+void matrix_add(matrix D, matrix S0, matrix S1);
+void matrix_sub(matrix D, matrix S0, matrix S1);
+void matrix_copy(matrix D, matrix S);
+void matrix_mul(matrix D, matrix S0, matrix S1);
+
+void matrix_strassen(matrix D, matrix S0, matrix S1);
 	"""
 )
 
@@ -48,7 +40,7 @@ ffi.set_source(
 	'#include "matrix.h"\n#include "matmul.h"',
 	sources=["matrix.c", "matmul.c"],
 	include_dirs=["."],
-	extra_compile_args=["-O0", "-g"]
+	extra_compile_args=["-DDEBUG", "-O0", "-g"]
 )
 
 if __name__ == "__main__":
