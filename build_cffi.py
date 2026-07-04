@@ -30,7 +30,7 @@ ffi.set_source(
 	'#include "matrix.h"\n#include "matmul.h"\n#include "profiler.h"',
 	sources=["matrix.c", "matmul.c", "profiler.c"],
 	include_dirs=["."],
-	extra_compile_args=["-DPROFILE", "-DDEBUG", "-O0", "-g"]
+	extra_compile_args=["-DSTRASSEN_MINSIZE=128", "-DPROFILE", "-fno-omit-frame-pointer", "-g", "-O2"]
 )
 
 if __name__ == "__main__":

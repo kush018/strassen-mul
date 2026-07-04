@@ -89,8 +89,9 @@ matrix_mul(matrix D, matrix S0, matrix S1) {
     PROFILE_END_TIMER();
 }
 
-
+#ifndef STRASSEN_MINSIZE
 #define STRASSEN_MINSIZE 32
+#endif
 
 #ifdef DEBUG
 static mtype *matrix_strassen_memend;
